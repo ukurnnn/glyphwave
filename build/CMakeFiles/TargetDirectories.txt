@@ -1,9 +1,0 @@
-/home/zrtt/glyphwave/build/CMakeFiles/glyphwave.dir
-/home/zrtt/glyphwave/build/CMakeFiles/edit_cache.dir
-/home/zrtt/glyphwave/build/CMakeFiles/rebuild_cache.dir
-/home/zrtt/glyphwave/build/CMakeFiles/list_install_components.dir
-/home/zrtt/glyphwave/build/CMakeFiles/install.dir
-/home/zrtt/glyphwave/build/CMakeFiles/install/local.dir
-/home/zrtt/glyphwave/build/CMakeFiles/install/strip.dir
-/home/zrtt/glyphwave/build/CMakeFiles/glyphwave_autogen_timestamp_deps.dir
-/home/zrtt/glyphwave/build/CMakeFiles/glyphwave_autogen.dir

@@ -1,8 +1,0 @@
-# ninja log v7
-2	59	1797533910829346698	glyphwave_autogen/timestamp	fbd67051e0ac7910
-2	59	1797533910829346698	glyphwave_autogen/mocs_compilation.cpp	fbd67051e0ac7910
-2	59	1797533910829346698	/home/zrtt/glyphwave/build/glyphwave_autogen/timestamp	fbd67051e0ac7910
-2	59	1797533910829346698	/home/zrtt/glyphwave/build/glyphwave_autogen/mocs_compilation.cpp	fbd67051e0ac7910
-60	78	1797533910844346699	CMakeFiles/glyphwave.dir/glyphwave_autogen/mocs_compilation.cpp.o	86c5cba100eafd08
-60	11310	1797533910845062125	CMakeFiles/glyphwave.dir/src/main.cpp.o	35b069bf2ef378e9
-11311	11700	1797533922095347201	glyphwave	87fbcf02f534f5ed

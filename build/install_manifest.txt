@@ -1,3 +1,0 @@
-/usr/local/bin/glyphwave
-/usr/local/share/applications/glyphwave.desktop
-/usr/local/share/glyphwave/glyphwave.ini
