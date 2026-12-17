@@ -38,3 +38,6 @@ packaging/src/
 *.tmp
 *~
 
+
+# Arch packaging (makepkg clones the repo here)
+packaging/glyphwave/
