@@ -1,0 +1,73 @@
+# Maintainer: ukurnnn <reinkarnaciy1234@gmail.com>
+
+pkgname=glyphwave-git
+_pkgname=glyphwave
+
+pkgver=1.0.0.r1.gbc7e1bf
+pkgrel=1
+
+pkgdesc='Minimalist ASCII video player for Linux'
+
+arch=('x86_64' 'aarch64')
+
+url='https://github.com/ukurnnn/glyphwave'
+
+license=('MIT')
+
+depends=(
+    'gcc-libs'
+    'glibc'
+    'qt6-base'
+    'qt6-multimedia'
+    'qt6-multimedia-ffmpeg'
+    'ttf-dejavu'
+)
+
+optdepends=(
+    'ttf-jetbrains-mono: alternative monospace font'
+)
+
+makedepends=(
+    'git'
+    'cmake'
+    'ninja'
+)
+
+provides=('glyphwave')
+conflicts=('glyphwave')
+
+source=(
+    "${_pkgname}::git+${url}.git"
+)
+
+sha256sums=('SKIP')
+
+pkgver() {
+    cd "${srcdir}/${_pkgname}"
+
+    printf "1.0.0.r%s.g%s" \
+        "$(git rev-list --count HEAD)" \
+        "$(git rev-parse --short HEAD)"
+}
+
+build() {
+    cmake \
+        -S "${srcdir}/${_pkgname}" \
+        -B "${srcdir}/build" \
+        -G Ninja \
+        -DCMAKE_INSTALL_PREFIX=/usr \
+        -DCMAKE_BUILD_TYPE=None \
+        -DCMAKE_INSTALL_LIBDIR=lib
+
+    cmake --build "${srcdir}/build"
+}
+
+package() {
+    DESTDIR="${pkgdir}" \
+        cmake --install "${srcdir}/build"
+
+    install -Dm644 \
+        "${srcdir}/${_pkgname}/LICENSE" \
+        "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+}
+

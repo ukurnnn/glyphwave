@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Glyphwave
+GenericName=ASCII Video Player
+GenericName[ru]=ASCII-видеоплеер
+Comment=Watch your videos as animated text
+Comment[ru]=Воспроизведение видео в виде ASCII-символов
+Exec=glyphwave %f
+TryExec=glyphwave
+Icon=video-x-generic
+Terminal=false
+StartupNotify=true
+Categories=AudioVideo;Video;Player;
+Keywords=ascii;video;terminal;rice;art;player;characters;
+MimeType=video/mp4;video/x-matroska;video/webm;video/x-msvideo;video/quicktime;video/mpeg;video/ogg;video/mp2t;
+
