@@ -1,5 +1,40 @@
+# Build
 build/
+build-*/
+cmake-build-*/
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+Makefile
+
+# Qt Creator
+*.user
+*.user.*
+.qtcreator/
+
+# IDE
+.idea/
+.vscode/
+.cache/
+.clangd/
+
+# Binaries
+*.o
+*.a
+*.so
+/glyphwave
+
+# Arch Linux
 packaging/pkg/
 packaging/src/
-packaging/*.tar.*
-packaging/glyphwave/
+*.pkg.tar.*
+*.src.tar.*
+
+# Temporary
+*.log
+*.tmp
+*~
+

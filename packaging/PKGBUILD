@@ -3,7 +3,7 @@
 pkgname=glyphwave-git
 _pkgname=glyphwave
 
-pkgver=1.0.0.r1.gbc7e1bf
+pkgver=1.0.0.r5.g0805736
 pkgrel=1
 
 pkgdesc='Minimalist ASCII video player for Linux'
