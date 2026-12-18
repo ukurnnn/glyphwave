@@ -2155,10 +2155,17 @@ int main(int argc, char* argv[])
 #ifdef _WIN32
     // GUI-subsystem exe: reuse the console we were started from, if any,
     // so --help / --version / --list-* print to the terminal.
-    if (AttachConsole(ATTACH_PARENT_PROCESS))
+    // Keep stdout as-is when it is already redirected to a file/pipe.
     {
-        std::freopen("CONOUT$", "w", stdout);
-        std::freopen("CONOUT$", "w", stderr);
+        const HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+        const bool redirected = out && out != INVALID_HANDLE_VALUE
+            && GetFileType(out) != FILE_TYPE_UNKNOWN;
+
+        if (!redirected && AttachConsole(ATTACH_PARENT_PROCESS))
+        {
+            std::freopen("CONOUT$", "w", stdout);
+            std::freopen("CONOUT$", "w", stderr);
+        }
     }
 #endif
 

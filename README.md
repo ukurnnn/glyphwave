@@ -65,6 +65,22 @@
 
 ## 📦 Install
 
+### Windows
+
+Download **[glyphwave-windows-x64.zip](https://github.com/ukurnnn/glyphwave/releases/download/nightly/glyphwave-windows-x64.zip)**, unzip anywhere and run `glyphwave.exe` (or drop a video onto it). No installer, nothing else to install.
+
+> The exe isn't code-signed, so SmartScreen may warn on first launch → *More info* → *Run anyway*.
+
+### Any Linux distro (AppImage)
+
+```bash
+wget https://github.com/ukurnnn/glyphwave/releases/download/nightly/glyphwave-x86_64.AppImage
+chmod +x glyphwave-x86_64.AppImage
+./glyphwave-x86_64.AppImage video.mp4
+```
+
+Bundles Qt and FFmpeg, runs natively on Wayland and X11. Needs `libfuse2` (or run with `--appimage-extract-and-run`).
+
 ### Arch Linux (binary repo)
 
 Prebuilt packages are published by CI on every push. Add the repo once:

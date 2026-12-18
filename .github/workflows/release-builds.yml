@@ -44,7 +44,9 @@ jobs:
           New-Item -ItemType Directory -Force dist/glyphwave | Out-Null
           Copy-Item build/glyphwave.exe dist/glyphwave/
           Copy-Item LICENSE dist/glyphwave/LICENSE.txt
-          windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw dist/glyphwave/glyphwave.exe
+          windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw --no-compiler-runtime dist/glyphwave/glyphwave.exe
+          # app-local MSVC runtime (instead of the 25 MB vc_redist installer)
+          Copy-Item "$env:VCToolsRedistDir/x64/Microsoft.VC143.CRT/*.dll" dist/glyphwave/
           # FFmpeg backend for Qt Multimedia (+ its bundled FFmpeg DLLs)
           New-Item -ItemType Directory -Force dist/glyphwave/multimedia | Out-Null
           Copy-Item "$env:QT_ROOT_DIR/plugins/multimedia/ffmpegmediaplugin.dll" dist/glyphwave/multimedia/
@@ -53,12 +55,24 @@ jobs:
 
       - name: Smoke test
         shell: pwsh
-        timeout-minutes: 2
+        timeout-minutes: 3
         env:
           QT_QPA_PLATFORM: offscreen
+          QT_COMMAND_LINE_PARSER_NO_GUI_MESSAGE_BOXES: '1'
+          QT_LOGGING_RULES: 'qt.multimedia*=true'
         run: |
-          ./dist/glyphwave/glyphwave.exe --version | Out-Host
-          ./dist/glyphwave/glyphwave.exe --list-themes | Out-Host
+          $exe = "./dist/glyphwave/glyphwave.exe"
+          & $exe --list-themes > themes.txt 2>&1
+          Get-Content themes.txt | Select-Object -First 5
+          if (-not (Select-String -Quiet -Path themes.txt -Pattern 'mocha')) { throw "--list-themes printed nothing" }
+          # play a short clip offscreen and make sure the FFmpeg backend is used
+          choco install ffmpeg -y --no-progress | Out-Null
+          ffmpeg -loglevel error -f lavfi -i testsrc=size=160x90:rate=10 -t 2 -pix_fmt yuv420p test.mp4
+          $p = Start-Process -FilePath $exe -ArgumentList "test.mp4" -RedirectStandardError play.log -RedirectStandardOutput play.out -PassThru
+          Start-Sleep -Seconds 8
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          Get-Content play.log | Select-Object -Last 15
+          if (-not (Select-String -Quiet -Path play.log -Pattern 'ffmpeg')) { throw "FFmpeg media backend did not start" }
 
       - name: Zip
         shell: pwsh
