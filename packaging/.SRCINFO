@@ -19,6 +19,7 @@ pkgbase = glyphwave-git
 	optdepends = ttf-jetbrains-mono: alternative monospace font
 	provides = glyphwave
 	conflicts = glyphwave
+	options = !debug
 	source = glyphwave::git+https://github.com/ukurnnn/glyphwave.git
 	sha256sums = SKIP
 

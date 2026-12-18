@@ -75,14 +75,46 @@ jobs:
           Get-Content play.log | Select-Object -Last 15
           if (-not (Select-String -Quiet -Path play.log -Pattern '\[h264 @|ffmpeg')) { throw "FFmpeg media backend did not start" }
 
-      - name: Zip
+      - name: Zip (portable)
         shell: pwsh
-        run: Compress-Archive -Path dist/glyphwave -DestinationPath glyphwave-windows-x64.zip
+        run: Compress-Archive -Path dist/glyphwave -DestinationPath glyphwave-windows-x64-portable.zip
+
+      - name: Installer
+        shell: pwsh
+        run: |
+          if ("$env:GITHUB_REF" -like "refs/tags/v*") { $ver = "$env:GITHUB_REF_NAME".TrimStart('v') }
+          else { $ver = "1.0.0-nightly.$("$env:GITHUB_SHA".Substring(0,7))" }
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue
+          if (-not $iscc) {
+            $cand = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+            if (-not (Test-Path $cand)) { choco install innosetup -y --no-progress | Out-Null }
+            $iscc = $cand
+          } else { $iscc = $iscc.Source }
+          & $iscc /Qp "/DAppVersion=$ver" "/DSrcDir=$PWD\dist\glyphwave" "/DOutDir=$PWD" packaging\windows\glyphwave.iss
+          if ($LASTEXITCODE -ne 0) { throw "iscc failed" }
+          Get-Item glyphwave-setup-x64.exe | Format-List Name, Length
+
+      - name: Test installer
+        shell: pwsh
+        timeout-minutes: 3
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          $p = Start-Process -FilePath .\glyphwave-setup-x64.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/CURRENTUSER','/NORESTART',"/DIR=$env:RUNNER_TEMP\gwinst" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
+          $exe = "$env:RUNNER_TEMP\gwinst\glyphwave.exe"
+          $q = Start-Process -FilePath $exe -ArgumentList '--list-themes' -RedirectStandardOutput inst-themes.txt -RedirectStandardError inst-themes.err -PassThru -Wait
+          Get-Content inst-themes.txt | Select-Object -First 3
+          if (-not (Select-String -Quiet -Path inst-themes.txt -Pattern 'mocha')) { throw "installed glyphwave.exe does not run" }
+          $u = Start-Process -FilePath "$env:RUNNER_TEMP\gwinst\unins000.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES' -PassThru -Wait
+          "uninstall exit code: $($u.ExitCode)"
 
       - uses: actions/upload-artifact@v4
         with:
           name: glyphwave-windows-x64
-          path: glyphwave-windows-x64.zip
+          path: |
+            glyphwave-setup-x64.exe
+            glyphwave-windows-x64-portable.zip
 
   appimage:
     name: Linux AppImage
@@ -176,14 +208,31 @@ jobs:
         run: |
           set -euo pipefail
           ls -la dist
+          cat > notes.md <<'NOTES'
+          ### Download
+
+          | Platform | File |
+          |---|---|
+          | **Windows** (installer) | `glyphwave-setup-x64.exe` |
+          | Windows (portable, no install) | `glyphwave-windows-x64-portable.zip` → unzip, run `glyphwave.exe` |
+          | **Linux**, any distro | `glyphwave-x86_64.AppImage` → `chmod +x`, run |
+          | Arch Linux | see README → *Install* (pacman repo / PKGBUILD) |
+
+          > Windows SmartScreen may warn because the exe isn't code-signed: *More info* → *Run anyway*.
+          NOTES
+          sed -i 's/^          //' notes.md
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
             tag="${GITHUB_REF#refs/tags/}"
-            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "glyphwave $tag" --generate-notes
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "glyphwave $tag" --notes-file notes.md --latest
           else
             tag=nightly
-            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --target "$GITHUB_SHA" \
-              --title "Nightly build" --notes "Latest build from main. Windows: unzip and run glyphwave.exe. Linux: chmod +x and run the AppImage."
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --target "$GITHUB_SHA" --title "Nightly build" --notes-file notes.md
+            gh release edit "$tag" --notes-file notes.md
             # move the nightly tag to this commit
             gh api -X PATCH "repos/$GH_REPO/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true
+            # drop files that are no longer produced (e.g. renamed assets)
+            gh release view "$tag" --json assets -q '.assets[].name' | while read -r a; do
+              [ -f "dist/$a" ] || gh release delete-asset "$tag" "$a" -y
+            done
           fi
           gh release upload "$tag" dist/* --clobber
