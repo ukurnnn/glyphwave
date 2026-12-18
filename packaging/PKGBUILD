@@ -25,6 +25,7 @@ makedepends=(
 optdepends=(
     'ttf-jetbrains-mono: alternative monospace font'
 )
+options=('!debug')
 provides=("${_pkgname}")
 conflicts=("${_pkgname}")
 source=("${_pkgname}::git+${url}.git")

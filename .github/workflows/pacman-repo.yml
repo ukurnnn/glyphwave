@@ -60,8 +60,8 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --latest=false \
-              --title "pacman repository" \
+            gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "pacman repository (internal — not for download)" \
               --notes "Rolling pacman repository, rebuilt on every push to main. See README → Install."
           fi
           gh release upload "$RELEASE_TAG" out/* --clobber

@@ -67,14 +67,16 @@
 
 ### Windows
 
-Download **[glyphwave-windows-x64.zip](https://github.com/ukurnnn/glyphwave/releases/download/nightly/glyphwave-windows-x64.zip)**, unzip anywhere and run `glyphwave.exe` (or drop a video onto it). No installer, nothing else to install.
+Grab **[glyphwave-setup-x64.exe](https://github.com/ukurnnn/glyphwave/releases/latest/download/glyphwave-setup-x64.exe)** from the [latest release](https://github.com/ukurnnn/glyphwave/releases/latest) and run it — no admin rights needed. Adds a Start menu entry and *Open with → glyphwave* for videos.
+
+Prefer no install? Use **[glyphwave-windows-x64-portable.zip](https://github.com/ukurnnn/glyphwave/releases/latest/download/glyphwave-windows-x64-portable.zip)**: unzip anywhere, run `glyphwave.exe`.
 
 > The exe isn't code-signed, so SmartScreen may warn on first launch → *More info* → *Run anyway*.
 
 ### Any Linux distro (AppImage)
 
 ```bash
-wget https://github.com/ukurnnn/glyphwave/releases/download/nightly/glyphwave-x86_64.AppImage
+wget https://github.com/ukurnnn/glyphwave/releases/latest/download/glyphwave-x86_64.AppImage
 chmod +x glyphwave-x86_64.AppImage
 ./glyphwave-x86_64.AppImage video.mp4
 ```
