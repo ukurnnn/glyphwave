@@ -1,0 +1,174 @@
+name: release builds
+
+# Windows (.zip with glyphwave.exe) and Linux AppImage.
+# Every push to main refreshes the rolling "nightly" pre-release;
+# pushing a tag like v1.2.0 creates a proper release with the same files.
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  QT_VERSION: '6.8.3'
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: win64_msvc2022_64
+          modules: qtmultimedia
+          cache: true
+
+      - uses: ilammy/msvc-dev-cmd@v1
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build
+
+      - name: Deploy Qt
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist/glyphwave | Out-Null
+          Copy-Item build/glyphwave.exe dist/glyphwave/
+          Copy-Item LICENSE dist/glyphwave/LICENSE.txt
+          windeployqt --release --no-translations --no-system-d3d-compiler --no-opengl-sw dist/glyphwave/glyphwave.exe
+          # FFmpeg backend for Qt Multimedia (+ its bundled FFmpeg DLLs)
+          New-Item -ItemType Directory -Force dist/glyphwave/multimedia | Out-Null
+          Copy-Item "$env:QT_ROOT_DIR/plugins/multimedia/ffmpegmediaplugin.dll" dist/glyphwave/multimedia/
+          Get-ChildItem "$env:QT_ROOT_DIR/bin" -Include av*.dll,sw*.dll -Recurse | Copy-Item -Destination dist/glyphwave/
+          Get-ChildItem -Recurse dist/glyphwave | Select-Object FullName, Length | Format-Table -AutoSize
+
+      - name: Smoke test
+        shell: pwsh
+        timeout-minutes: 2
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          ./dist/glyphwave/glyphwave.exe --version | Out-Host
+          ./dist/glyphwave/glyphwave.exe --list-themes | Out-Host
+
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path dist/glyphwave -DestinationPath glyphwave-windows-x64.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glyphwave-windows-x64
+          path: glyphwave-windows-x64.zip
+
+  appimage:
+    name: Linux AppImage
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          arch: linux_gcc_64
+          modules: qtmultimedia
+          cache: true
+
+      - name: System packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libfuse2 libxkbcommon-x11-0 libxcb-cursor0 \
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 libxcb-render-util0 \
+            libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 libegl1 libpulse0 ffmpeg
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build
+          DESTDIR="$PWD/AppDir" cmake --install build
+
+      - name: Bundle
+        env:
+          QMAKE: ${{ env.QT_ROOT_DIR }}/bin/qmake
+          LD_LIBRARY_PATH: ${{ env.QT_ROOT_DIR }}/lib
+        run: |
+          set -euo pipefail
+          wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          wget -q https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage
+          chmod +x linuxdeploy*.AppImage
+          echo "available platform plugins:"; ls "$QT_ROOT_DIR"/plugins/platforms
+          # native Wayland if this Qt build ships the plugin (falls back to XWayland otherwise)
+          if [ -f "$QT_ROOT_DIR/plugins/platforms/libqwayland-generic.so" ]; then
+            export EXTRA_PLATFORM_PLUGINS="libqwayland-generic.so;libqwayland-egl.so"
+            export EXTRA_QT_MODULES="waylandclient"
+          fi
+          # FFmpeg backend for Qt Multimedia (+ the FFmpeg libs Qt ships with it)
+          mkdir -p AppDir/usr/plugins/multimedia AppDir/usr/lib
+          cp "$QT_ROOT_DIR"/plugins/multimedia/libffmpegmediaplugin.so AppDir/usr/plugins/multimedia/
+          cp -a "$QT_ROOT_DIR"/lib/libav*.so* "$QT_ROOT_DIR"/lib/libsw*.so* AppDir/usr/lib/ 2>/dev/null || true
+          export LDAI_OUTPUT=glyphwave-x86_64.AppImage
+          ./linuxdeploy-x86_64.AppImage --appdir AppDir \
+            --desktop-file AppDir/usr/share/applications/glyphwave.desktop \
+            --icon-file AppDir/usr/share/icons/hicolor/256x256/apps/glyphwave.png \
+            --plugin qt --output appimage
+          ls -la *.AppImage
+
+      - name: Inspect & smoke test
+        run: |
+          set -euo pipefail
+          ./glyphwave-x86_64.AppImage --appimage-extract >/dev/null
+          echo "--- bundled plugins"; find squashfs-root/usr/plugins -maxdepth 2 | sort
+          echo "--- ffmpeg libs"; ls squashfs-root/usr/lib | grep -E '^lib(av|sw)' || echo "(none — using Qt's statically linked FFmpeg)"
+          export QT_QPA_PLATFORM=offscreen
+          ./glyphwave-x86_64.AppImage --version
+          ./glyphwave-x86_64.AppImage --list-themes | head -3
+          # make sure Qt Multimedia finds its FFmpeg backend
+          ffmpeg -loglevel error -f lavfi -i testsrc=size=160x90:rate=10 -t 2 -pix_fmt yuv420p test.mp4
+          QT_LOGGING_RULES='qt.multimedia*=true' timeout 8 ./glyphwave-x86_64.AppImage test.mp4 > play.log 2>&1 || true
+          cat play.log | tail -20
+          if grep -qiE 'no qtmultimedia backends|could not load.*backend|ffmpeg.*fail' play.log; then
+            echo "::error::Qt Multimedia backend not available in the AppImage"; exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: glyphwave-x86_64.AppImage
+          path: glyphwave-x86_64.AppImage
+
+  publish:
+    name: Publish
+    needs: [windows, appimage]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Upload
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          ls -la dist
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            tag="${GITHUB_REF#refs/tags/}"
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --title "glyphwave $tag" --generate-notes
+          else
+            tag=nightly
+            gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --prerelease --target "$GITHUB_SHA" \
+              --title "Nightly build" --notes "Latest build from main. Windows: unzip and run glyphwave.exe. Linux: chmod +x and run the AppImage."
+            # move the nightly tag to this commit
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/nightly" -f sha="$GITHUB_SHA" -F force=true
+          fi
+          gh release upload "$tag" dist/* --clobber

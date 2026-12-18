@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.21)
 project(
     glyphwave
     VERSION 1.0.0
-    DESCRIPTION "A minimalist ASCII video player for Linux"
+    DESCRIPTION "A minimalist ASCII video player"
     LANGUAGES CXX
 )
 
@@ -37,6 +37,12 @@ qt_add_executable(
     src/themes.hpp
 )
 
+if(WIN32)
+    # GUI app (no console window) + embedded .exe icon
+    target_sources(glyphwave PRIVATE packaging/windows/glyphwave.rc)
+    set_target_properties(glyphwave PROPERTIES WIN32_EXECUTABLE TRUE)
+endif()
+
 target_link_libraries(
     glyphwave
     PRIVATE
@@ -68,23 +74,25 @@ install(
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
 
-install(
-    FILES packaging/glyphwave.desktop
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
-)
-
-install(
-    FILES packaging/glyphwave.svg
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
-)
-
-foreach(size 16 24 32 48 64 128 256 512)
+if(UNIX AND NOT APPLE)
     install(
-        FILES packaging/icons/glyphwave-${size}.png
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps
-        RENAME glyphwave.png
+        FILES packaging/glyphwave.desktop
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/applications
     )
-endforeach()
+
+    install(
+        FILES packaging/glyphwave.svg
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
+    )
+
+    foreach(size 16 24 32 48 64 128 256 512)
+        install(
+            FILES packaging/icons/glyphwave-${size}.png
+            DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps
+            RENAME glyphwave.png
+        )
+    endforeach()
+endif()
 
 install(
     FILES config/glyphwave.ini
