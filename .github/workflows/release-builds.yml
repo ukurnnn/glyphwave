@@ -73,7 +73,7 @@ jobs:
           Start-Sleep -Seconds 8
           if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
           Get-Content play.log | Select-Object -Last 15
-          if (-not (Select-String -Quiet -Path play.log -Pattern 'ffmpeg')) { throw "FFmpeg media backend did not start" }
+          if (-not (Select-String -Quiet -Path play.log -Pattern '\[h264 @|ffmpeg')) { throw "FFmpeg media backend did not start" }
 
       - name: Zip
         shell: pwsh
