@@ -17,9 +17,9 @@ pkgbase = glyphwave-git
 	depends = qt6-multimedia-ffmpeg
 	depends = ttf-dejavu
 	optdepends = ttf-jetbrains-mono: alternative monospace font
-	options = !debug
 	provides = glyphwave
 	conflicts = glyphwave
+	options = !debug
 	source = glyphwave::git+https://github.com/ukurnnn/glyphwave.git
 	sha256sums = SKIP
 
