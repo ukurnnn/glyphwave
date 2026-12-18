@@ -1,0 +1,85 @@
+name: pacman repo
+
+# Builds the package from packaging/PKGBUILD and publishes a pacman repository
+# as assets of the rolling "repo" release:
+#   Server = https://github.com/ukurnnn/glyphwave/releases/download/repo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pacman-repo
+  cancel-in-progress: false
+
+env:
+  REPO_NAME: glyphwave
+  RELEASE_TAG: repo
+
+jobs:
+  publish:
+    name: Build & publish
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install tools
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git github-cli sudo
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+
+      - uses: actions/checkout@v4
+
+      - name: Build package
+        run: |
+          chown -R builder .
+          cd packaging
+          sudo -u builder makepkg -s --noconfirm
+          ls -la *.pkg.tar.zst
+
+      - name: Create repository database
+        run: |
+          mkdir -p out
+          cp packaging/*.pkg.tar.zst out/
+          cd out
+          repo-add "${REPO_NAME}.db.tar.gz" *.pkg.tar.zst
+          # release assets can't be symlinks — ship real files
+          for f in "${REPO_NAME}.db" "${REPO_NAME}.files"; do
+            rm -f "$f"; cp "$f.tar.gz" "$f"
+          done
+          ls -la
+
+      - name: Publish to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          if ! gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" --latest=false \
+              --title "pacman repository" \
+              --notes "Rolling pacman repository, rebuilt on every push to main. See README → Install."
+          fi
+          gh release upload "$RELEASE_TAG" out/* --clobber
+          # drop packages from previous builds
+          keep=$(cd out && ls)
+          gh release view "$RELEASE_TAG" --json assets -q '.assets[].name' | while read -r a; do
+            echo "$keep" | grep -qxF "$a" || gh release delete-asset "$RELEASE_TAG" "$a" -y
+          done
+
+  verify:
+    name: Install from repo
+    needs: publish
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: pacman -S glyphwave-git
+        run: |
+          printf '\n[glyphwave]\nSigLevel = Optional TrustAll\nServer = https://github.com/ukurnnn/glyphwave/releases/download/repo\n' >> /etc/pacman.conf
+          pacman -Syu --noconfirm glyphwave-git
+          QT_QPA_PLATFORM=offscreen glyphwave --version
+          test -f /usr/share/icons/hicolor/scalable/apps/glyphwave.svg

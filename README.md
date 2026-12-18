@@ -65,6 +65,24 @@
 
 ## 📦 Install
 
+### Arch Linux (binary repo)
+
+Prebuilt packages are published by CI on every push. Add the repo once:
+
+```bash
+sudo tee -a /etc/pacman.conf <<'CONF'
+
+[glyphwave]
+SigLevel = Optional TrustAll
+Server = https://github.com/ukurnnn/glyphwave/releases/download/repo
+CONF
+sudo pacman -Sy glyphwave-git
+```
+
+Updates then arrive with your regular `sudo pacman -Syu`.
+
+> Packages are not GPG-signed yet (`SigLevel = Optional TrustAll`). If you'd rather build yourself, use the PKGBUILD below.
+
 ### Arch Linux (PKGBUILD)
 
 ```bash
