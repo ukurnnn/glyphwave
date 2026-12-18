@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <b>A minimalist, real-time ASCII video player for Linux.</b><br>
+  <b>A minimalist, real-time ASCII video player for Linux and Windows.</b><br>
   Drop in any video and watch it re-drawn in text, with ten palettes, eight glyph sets and a CRT glow.
 </p>
 

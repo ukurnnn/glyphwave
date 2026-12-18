@@ -62,8 +62,9 @@ jobs:
           QT_LOGGING_RULES: 'qt.multimedia*=true'
         run: |
           $exe = "./dist/glyphwave/glyphwave.exe"
-          & $exe --list-themes > themes.txt 2>&1
-          Get-Content themes.txt | Select-Object -First 5
+          $p = Start-Process -FilePath $exe -ArgumentList "--list-themes" -RedirectStandardOutput themes.txt -RedirectStandardError themes.err -PassThru -Wait
+          "exit code: $($p.ExitCode)"
+          Get-Content themes.txt, themes.err | Select-Object -First 8
           if (-not (Select-String -Quiet -Path themes.txt -Pattern 'mocha')) { throw "--list-themes printed nothing" }
           # play a short clip offscreen and make sure the FFmpeg backend is used
           choco install ffmpeg -y --no-progress | Out-Null
