@@ -78,6 +78,14 @@ install(
     DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps
 )
 
+foreach(size 16 24 32 48 64 128 256 512)
+    install(
+        FILES packaging/icons/glyphwave-${size}.png
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/${size}x${size}/apps
+        RENAME glyphwave.png
+    )
+endforeach()
+
 install(
     FILES config/glyphwave.ini
     DESTINATION ${CMAKE_INSTALL_DATADIR}/glyphwave
