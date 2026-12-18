@@ -33,3 +33,35 @@ jobs:
           ./build/glyphwave --version
           ./build/glyphwave --list-themes
           ./build/glyphwave --list-charsets
+
+  makepkg:
+    name: AUR package (makepkg + namcap)
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install dependencies
+        run: |
+          pacman -Syu --noconfirm --needed base-devel git namcap sudo
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+
+      - uses: actions/checkout@v4
+
+      - name: Check .SRCINFO is up to date
+        run: |
+          chown -R builder .
+          cd packaging
+          sudo -u builder makepkg --printsrcinfo > /tmp/srcinfo
+          diff -u <(grep -v '^\s*pkgver' .SRCINFO) <(grep -v '^\s*pkgver' /tmp/srcinfo)
+
+      - name: Build package
+        run: |
+          cd packaging
+          sudo -u builder makepkg -s --noconfirm
+          ls -la *.pkg.tar.zst
+
+      - name: namcap
+        run: |
+          cd packaging
+          namcap PKGBUILD || true
+          namcap *.pkg.tar.zst || true
