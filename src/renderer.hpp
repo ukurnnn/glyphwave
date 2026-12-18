@@ -4,6 +4,7 @@
 
 #include <QByteArray>
 #include <QFont>
+#include <QFontDatabase>
 #include <QFontMetrics>
 #include <QImage>
 #include <QPainter>
@@ -18,6 +19,15 @@
 
 namespace gw
 {
+
+// The default family (DejaVu Sans Mono) is usually missing on Windows/macOS:
+// fall back to the platform's monospace font instead of a proportional one.
+inline QString resolveMonoFamily(const QString& family)
+{
+    if (QFontDatabase::hasFamily(family))
+        return family;
+    return QFontDatabase::systemFont(QFontDatabase::FixedFont).family();
+}
 
 struct Glyph
 {
@@ -47,7 +57,7 @@ inline AtlasPtr createAtlas(const Options& options)
 {
     auto atlas = std::make_shared<Atlas>();
 
-    QFont font(options.fontFamily);
+    QFont font(resolveMonoFamily(options.fontFamily));
 
     font.setStyleHint(QFont::Monospace);
     font.setFixedPitch(true);

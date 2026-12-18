@@ -37,6 +37,17 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+
+#ifdef _WIN32
+#  ifndef NOMINMAX
+#    define NOMINMAX
+#  endif
+#  ifndef WIN32_LEAN_AND_MEAN
+#    define WIN32_LEAN_AND_MEAN
+#  endif
+#  include <windows.h>
+#endif
 
 #ifndef GLYPHWAVE_VERSION
 #define GLYPHWAVE_VERSION "1.0.0"
@@ -1062,7 +1073,7 @@ private:
 
     QFont uiFont(int pixels, bool bold = false) const
     {
-        QFont font(options.fontFamily);
+        QFont font(gw::resolveMonoFamily(options.fontFamily));
 
         font.setStyleHint(QFont::Monospace);
         font.setPixelSize(pixels);
@@ -2141,6 +2152,23 @@ protected:
 
 int main(int argc, char* argv[])
 {
+#ifdef _WIN32
+    // GUI-subsystem exe: reuse the console we were started from, if any,
+    // so --help / --version / --list-* print to the terminal.
+    // Keep stdout as-is when it is already redirected to a file/pipe.
+    {
+        const HANDLE out = GetStdHandle(STD_OUTPUT_HANDLE);
+        const bool redirected = out && out != INVALID_HANDLE_VALUE
+            && GetFileType(out) != FILE_TYPE_UNKNOWN;
+
+        if (!redirected && AttachConsole(ATTACH_PARENT_PROCESS))
+        {
+            std::freopen("CONOUT$", "w", stdout);
+            std::freopen("CONOUT$", "w", stderr);
+        }
+    }
+#endif
+
     QApplication app(argc, argv);
 
     QCoreApplication::setApplicationName(
@@ -2158,7 +2186,7 @@ int main(int argc, char* argv[])
     QCommandLineParser parser;
 
     parser.setApplicationDescription(
-        "Minimalist ASCII video player for Linux"
+        "Minimalist ASCII video player"
     );
 
     parser.addHelpOption();
