@@ -83,31 +83,38 @@ chmod +x glyphwave-x86_64.AppImage
 
 Bundles Qt and FFmpeg, runs natively on Wayland and X11. Needs `libfuse2` (or run with `--appimage-extract-and-run`).
 
-### Arch Linux (binary repo)
-
-Prebuilt packages are published by CI on every push. Add the repo once:
-
-```bash
-sudo tee -a /etc/pacman.conf <<'CONF'
-
-[glyphwave]
-SigLevel = Optional TrustAll
-Server = https://github.com/ukurnnn/glyphwave/releases/download/repo
-CONF
-sudo pacman -Sy glyphwave-git
-```
-
-Updates then arrive with your regular `sudo pacman -Syu`.
-
-> Packages are not GPG-signed yet (`SigLevel = Optional TrustAll`). If you'd rather build yourself, use the PKGBUILD below.
-
 ### Arch Linux (PKGBUILD)
 
+Recommended on Arch Linux. Build locally from the PKGBUILD; this tracks the current Git version.
+
+Make sure Arch is fully up to date and install the build tools first:
+
 ```bash
+sudo pacman -Syu --needed base-devel git
 git clone https://github.com/ukurnnn/glyphwave.git
 cd glyphwave/packaging
 makepkg -si
 ```
+
+### Arch Linux (binary repo)
+
+**Optional: unsigned third-party repository.** Prebuilt packages are published by CI on every push. Packages are not GPG-signed yet; `SigLevel = Optional TrustAll` permits unsigned packages and repository databases and relaxes signature trust requirements for this repository. Only enable it if you trust the publisher and its build infrastructure.
+
+Add the following section to `/etc/pacman.conf` once (edit the existing section if present):
+
+```ini
+[glyphwave]
+SigLevel = Optional TrustAll
+Server = https://github.com/ukurnnn/glyphwave/releases/download/repo
+```
+
+Then install glyphwave while performing a full system upgrade:
+
+```bash
+sudo pacman -Syu glyphwave-git
+```
+
+Updates then arrive with your regular `sudo pacman -Syu`. Arch does not support [partial upgrades](https://wiki.archlinux.org/title/System_maintenance#Partial_upgrades_are_unsupported).
 
 ### Build from source
 
